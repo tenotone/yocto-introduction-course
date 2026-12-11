@@ -1,0 +1,35 @@
+# Build and Verification Commands #
+export PATH="$PWD/aarch64--glibc--stable-2026.08-1/bin:$PATH"
+export CROSS_COMPILE=aarch64-linux-
+${CROSS_COMPILE}gcc --version
+make clean
+make
+file hello
+file libmessage.so
+"${CROSS_COMPILE}"readelf -d hello
+"${CROSS_COMPILE}"readelf -d libmessage.so 
+
+"${CROSS_COMPILE}"readelf -Ws hello 
+"${CROSS_COMPILE}"readelf -Ws libmessage.so | grep -E "main|printf|puts"
+
+"${CROSS_COMPILE}"readelf -Ws hello  | grep message
+"${CROSS_COMPILE}"readelf -Ws libmessage.so | grep message
+
+"${CROSS_COMPILE}"readelf -d hello | grep -E 'RPATH|RUNPATH'
+"${CROSS_COMPILE}"readelf -d libmessage.so | grep -E 'RPATH|RUNPATH'
+
+# Step 5 - Confrim execution on real ARM64 hardware #
+
+On target -> RPI4
+Copy hello and libmessage.so to RPI4
+Copy the Bootlin runtime to /opt/bootlin-runtime
+On RPI4 run:
+
+/opt/bootlin-runtime/lib/ld-linux-aarch64.so.1 \
+  --library-path "/opt/bootlin-runtime/lib:$PWD" ./hello
+  Hello from a shared library!
+
+Ran into issue with GLIBC version on RPI4.
+RPI4 -> ldd --version -> shows GLIBC 2.31
+hello requires GLIBC 2.17 and 2.34 
+This is why runtime had to be copied to RPI4.
